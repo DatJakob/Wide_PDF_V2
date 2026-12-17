@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   Upload,
   FileText,
@@ -18,10 +18,7 @@ import {
   Check,
   Moon,
   Sun,
-  Copy,
-  FolderOpen,
   Eye,
-  Settings,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -37,8 +34,6 @@ interface FileItem {
   selected?: boolean;
 }
 
-const DEFAULT_CLEAR_SHORTCUT_NAME = 'WidePDF-Ordner-leeren';
-
 const STATUS_LABELS: Record<FileItem['status'], string> = {
   pending: 'Wartend',
   processing: 'Verarbeite…',
@@ -52,11 +47,7 @@ export default function App() {
   const [isDragging, setIsDragging] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [showInstallInfo, setShowInstallInfo] = useState(false);
-  const [showShortcutInfo, setShowShortcutInfo] = useState(false);
-  const [copiedShortcutName, setCopiedShortcutName] = useState(false);
   const [isOfflineReady, setIsOfflineReady] = useState(false);
-
-  const folderInputRef = useRef<HTMLInputElement | null>(null);
 
   const [noteStyle, setNoteStyle] = useState<NoteStyle>(() => {
     const saved = localStorage.getItem('wide-pdf-style');
@@ -73,13 +64,6 @@ export default function App() {
     return saved ? parseFloat(saved) : 1;
   });
 
-  const [clearShortcutName, setClearShortcutName] = useState(() => {
-    return (
-      localStorage.getItem('wide-pdf-clear-shortcut-name') ||
-      DEFAULT_CLEAR_SHORTCUT_NAME
-    );
-  });
-
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
@@ -89,13 +73,6 @@ export default function App() {
     const handleChange = (e: MediaQueryListEvent) => setIsDarkMode(e.matches);
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  React.useEffect(() => {
-    if (folderInputRef.current) {
-      folderInputRef.current.setAttribute('webkitdirectory', '');
-      folderInputRef.current.setAttribute('directory', '');
-    }
   }, []);
 
   React.useEffect(() => {
@@ -109,10 +86,6 @@ export default function App() {
   React.useEffect(() => {
     localStorage.setItem('wide-pdf-multiplier', widthMultiplier.toString());
   }, [widthMultiplier]);
-
-  React.useEffect(() => {
-    localStorage.setItem('wide-pdf-clear-shortcut-name', clearShortcutName);
-  }, [clearShortcutName]);
 
   React.useEffect(() => {
     if (isDarkMode) {
@@ -134,11 +107,6 @@ export default function App() {
     typeof window !== 'undefined'
       ? window.location.origin
       : 'https://wide-pdf-v2.vercel.app';
-  const effectiveShortcutName =
-    clearShortcutName.trim() || DEFAULT_CLEAR_SHORTCUT_NAME;
-  const clearShortcutHref = `shortcuts://run-shortcut?name=${encodeURIComponent(
-    effectiveShortcutName,
-  )}`;
 
   const processFile = useCallback(
     async (
@@ -218,7 +186,7 @@ export default function App() {
   );
 
   const addFilesToProcess = useCallback(
-    (incomingFiles: File[], fromFolder = false) => {
+    (incomingFiles: File[]) => {
       const pdfFiles = incomingFiles
         .filter((f) => {
           if (f.name.startsWith('.') || f.name.startsWith('._')) {
@@ -237,11 +205,7 @@ export default function App() {
         );
 
       if (pdfFiles.length === 0) {
-        setNotice(
-          fromFolder
-            ? 'In diesem Ordner wurden keine PDF-Dateien gefunden.'
-            : 'Bitte wähle mindestens eine PDF-Datei aus.',
-        );
+        setNotice('Bitte wähle mindestens eine PDF-Datei aus.');
         return;
       }
 
@@ -261,15 +225,7 @@ export default function App() {
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []) as File[];
     if (selectedFiles.length > 0) {
-      addFilesToProcess(selectedFiles, false);
-    }
-    e.target.value = '';
-  };
-
-  const onFolderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.target.files || []) as File[];
-    if (selectedFiles.length > 0) {
-      addFilesToProcess(selectedFiles, true);
+      addFilesToProcess(selectedFiles);
     }
     e.target.value = '';
   };
@@ -289,7 +245,7 @@ export default function App() {
     setIsDragging(false);
     const droppedFiles = Array.from(e.dataTransfer.files || []) as File[];
     if (droppedFiles.length > 0) {
-      addFilesToProcess(droppedFiles, false);
+      addFilesToProcess(droppedFiles);
     }
   };
 
@@ -346,17 +302,6 @@ export default function App() {
       if (f.downloadUrl) URL.revokeObjectURL(f.downloadUrl);
     });
     setFiles([]);
-  };
-
-  const copyShortcutName = async () => {
-    try {
-      await navigator.clipboard.writeText(effectiveShortcutName);
-      setCopiedShortcutName(true);
-      window.setTimeout(() => setCopiedShortcutName(false), 2000);
-    } catch (err) {
-      console.error('Copy failed:', err);
-      setNotice('Kopieren in die Zwischenablage fehlgeschlagen.');
-    }
   };
 
   return (
@@ -443,49 +388,6 @@ export default function App() {
                   Einzelne Dateien wählen oder hier ablegen
                 </p>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
-                <input
-                  ref={folderInputRef}
-                  type="file"
-                  multiple
-                  onChange={onFolderChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  aria-label="Ordner laden"
-                />
-                <div className="flex items-center space-x-3 px-4 py-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-900 flex items-center justify-center shrink-0">
-                    <FolderOpen size={18} />
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-bold text-stone-900 dark:text-white">
-                      Ordner laden
-                    </p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      Alle PDFs aus einem Ordner
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <a
-                href={clearShortcutHref}
-                className="flex items-center space-x-3 px-4 py-3.5 rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/20 hover:bg-red-100/70 dark:hover:bg-red-900/30 transition-colors"
-              >
-                <div className="w-10 h-10 rounded-xl bg-red-600 dark:bg-red-500 text-white flex items-center justify-center shrink-0">
-                  <Trash2 size={18} />
-                </div>
-                <div className="text-left overflow-hidden">
-                  <p className="text-sm font-bold text-red-700 dark:text-red-300">
-                    Ordner leeren
-                  </p>
-                  <p className="text-xs text-red-600/80 dark:text-red-400/80 truncate">
-                    Kurzbefehl „{effectiveShortcutName}“
-                  </p>
-                </div>
-              </a>
             </div>
 
             {files.length > 0 && (
@@ -824,20 +726,13 @@ export default function App() {
         </div>
 
         <footer className="bg-stone-50 dark:bg-stone-950 p-6 border-t border-stone-100 dark:border-stone-800 text-center relative transition-colors duration-200">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex items-center justify-center">
             <button
               onClick={() => setShowInstallInfo(!showInstallInfo)}
               className="inline-flex items-center justify-center space-x-2 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-colors text-sm font-medium border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 rounded-full px-4 py-2 min-w-44"
             >
               <Smartphone size={16} />
               <span>Als App nutzen</span>
-            </button>
-            <button
-              onClick={() => setShowShortcutInfo(!showShortcutInfo)}
-              className="inline-flex items-center justify-center space-x-2 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-colors text-sm font-medium border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 rounded-full px-4 py-2 min-w-44"
-            >
-              <Settings size={16} />
-              <span>Ordner-Kurzbefehl</span>
             </button>
           </div>
 
@@ -892,89 +787,6 @@ export default function App() {
                         läuft danach 100 % offline.
                       </li>
                     </ol>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <AnimatePresence>
-            {showShortcutInfo && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-6 text-left bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-6 text-sm text-stone-600 dark:text-stone-400 overflow-hidden"
-              >
-                <div className="space-y-5">
-                  <div className="flex items-center space-x-2 text-stone-900 dark:text-white font-bold">
-                    <Settings size={18} />
-                    <span>Offline-Kurzbefehl „Ordner leeren“ einrichten</span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                      Name des Kurzbefehls auf deinem iPad
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={clearShortcutName}
-                        onChange={(e) => setClearShortcutName(e.target.value)}
-                        placeholder={DEFAULT_CLEAR_SHORTCUT_NAME}
-                        className="flex-1 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 font-mono text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-white"
-                      />
-                      <button
-                        onClick={() => void copyShortcutName()}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
-                      >
-                        {copiedShortcutName ? (
-                          <Check size={14} className="text-green-600" />
-                        ) : (
-                          <Copy size={14} />
-                        )}
-                        <span>{copiedShortcutName ? 'Kopiert' : 'Kopieren'}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <ol className="list-decimal space-y-3 ml-5">
-                    <li>
-                      In der Apple-App <b>Kurzbefehle</b> einen neuen Kurzbefehl
-                      erstellen und exakt{' '}
-                      <span className="font-mono font-semibold text-stone-900 dark:text-white">
-                        {effectiveShortcutName}
-                      </span>{' '}
-                      nennen.
-                    </li>
-                    <li>
-                      Aktion <b>Inhalt von Ordner abrufen</b> hinzufügen → deinen
-                      festen PDF-Ordner auswählen (z. B.{' '}
-                      <span className="font-mono">WidePDF-Inbox</span>).
-                    </li>
-                    <li>
-                      Aktion <b>Dateien filtern</b> hinzufügen → Filter:{' '}
-                      <b>Dateierweiterung ist pdf</b> (damit nur PDFs gelöscht werden).
-                    </li>
-                    <li>
-                      Aktion <b>Wenn</b> hinzufügen:{' '}
-                      <span className="font-mono">Dateien</span>{' '}
-                      <b>hat einen beliebigen Wert</b> → darin{' '}
-                      <b>Dateien löschen</b> mit Eingabe <b>Dateien</b> (aus{' '}
-                      <i>Dateien filtern</i>). Über den kleinen Pfeil optional{' '}
-                      <b>Sofort löschen</b> aktivieren.
-                    </li>
-                  </ol>
-
-                  <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/10 p-4 text-xs text-amber-800 dark:text-amber-200 space-y-1">
-                    <p className="font-semibold">
-                      Damit iPadOS nicht jedes Mal nachfragt:
-                    </p>
-                    <p>
-                      Öffne am iPad <b>Einstellungen → Apps → Kurzbefehle → Erweitert</b>{' '}
-                      und aktiviere <b>„Ohne Bestätigung löschen“</b> sowie{' '}
-                      <b>„Löschen großer Datenmengen erlauben“</b>.
-                    </p>
                   </div>
                 </div>
               </motion.div>

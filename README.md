@@ -6,12 +6,12 @@
 
 Wide PDF erweitert PDF-Seiten rechts um Notizfläche (Blanko, Liniert oder Punktiert) – komplett lokal im Browser und **100 % offline** als iOS/iPadOS Home-Bildschirm-App (PWA).
 
-## Offline-Ordner-Workflow (iPadOS & Safari)
+## Funktionen
 
-1. PDFs in Safari (oder jeder anderen App) in einen festen Ordner speichern (z. B. `WidePDF-Inbox` in iCloud Drive / *Auf meinem iPad*).
-2. **Wide PDF** vom Home-Bildschirm öffnen und auf **„Ordner laden“** tippen → alle PDFs aus dem Ordner werden auf einmal verarbeitet.
-3. Mit **„Auswahl teilen“** alle fertigen `*_wide.pdf`-Dateien direkt an **Notability** (oder GoodNotes/Dateien) senden.
-4. Auf **„Ordner leeren“** tippen → startet den lokalen Apple-Kurzbefehl `WidePDF-Ordner-leeren`, der alle PDFs aus dem Ordner entfernt.
+- **Lokaler PDF-Upload (Multi-Auswahl & Drag-and-Drop):** Mehrere PDFs direkt aus der Dateien-App wählen oder per Drag & Drop ablegen.
+- **Notizfläche konfigurierbar:** Blanko, Liniert oder Punktiert, einstellbare Breite (`1x` – `5x`) und Linienabstand (`10px` – `30px`).
+- **Seitenanzahl, Vorschau & Teilen:** Zeigt Dateigröße und Seitenzahl, öffnet bei Bedarf eine Vorschau im Browser und teilt fertige `*_wide.pdf`-Dateien gesammelt über das System-Teilen-Menü (z. B. direkt an Notability oder GoodNotes).
+- **Offline-fähig:** Durch den Service Worker läuft die Web-App nach dem ersten Aufruf vollständig ohne Internetverbindung.
 
 ## Run Locally
 
