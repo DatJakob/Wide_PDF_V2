@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wide-pdf-v47';
+const CACHE_NAME = 'wide-pdf-v48';
 const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

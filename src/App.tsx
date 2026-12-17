@@ -16,6 +16,7 @@ import {
   Info,
   Share2,
   Check,
+  Pencil,
   Moon,
   Sun,
   Eye,
@@ -27,12 +28,28 @@ import { NoteStyle, widenPdfBytes } from './lib/widenPdf';
 interface FileItem {
   id: string;
   file: File;
+  customName?: string;
   status: 'pending' | 'processing' | 'completed' | 'error';
   downloadUrl?: string;
   error?: string;
   pageCount?: number;
   selected?: boolean;
 }
+
+const sanitizePdfBaseName = (raw: string): string =>
+  raw
+    .trim()
+    .replace(/\.pdf$/i, '')
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .trim();
+
+const getDisplayFileName = (item: FileItem): string =>
+  item.customName ? `${item.customName}.pdf` : item.file.name;
+
+const getOutputFileName = (item: FileItem): string =>
+  item.customName
+    ? `${item.customName}.pdf`
+    : `${item.file.name.replace(/\.pdf$/i, '')}_wide.pdf`;
 
 const STATUS_LABELS: Record<FileItem['status'], string> = {
   pending: 'Wartend',
@@ -48,6 +65,9 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [showInstallInfo, setShowInstallInfo] = useState(false);
   const [isOfflineReady, setIsOfflineReady] = useState(false);
+  const [editingFileId, setEditingFileId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const lastTapRef = React.useRef<{ id: string; time: number } | null>(null);
 
   const [noteStyle, setNoteStyle] = useState<NoteStyle>(() => {
     const saved = localStorage.getItem('wide-pdf-style');
@@ -254,7 +274,49 @@ export default function App() {
     }
   };
 
+  const startRenaming = (item: FileItem) => {
+    setEditingFileId(item.id);
+    setEditingName(item.customName ?? item.file.name.replace(/\.pdf$/i, ''));
+  };
+
+  const commitRename = (item: FileItem) => {
+    const cleaned = sanitizePdfBaseName(editingName);
+    if (cleaned.length > 0) {
+      const originalBase = item.file.name.replace(/\.pdf$/i, '');
+      const nextCustomName =
+        !item.customName && cleaned === originalBase ? undefined : cleaned;
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === item.id ? { ...f, customName: nextCustomName } : f,
+        ),
+      );
+    }
+    setEditingFileId(null);
+  };
+
+  const cancelRename = () => {
+    setEditingFileId(null);
+  };
+
+  const handleNameTap = (e: React.TouchEvent, item: FileItem) => {
+    const now = Date.now();
+    if (
+      lastTapRef.current &&
+      lastTapRef.current.id === item.id &&
+      now - lastTapRef.current.time < 350
+    ) {
+      e.preventDefault();
+      lastTapRef.current = null;
+      startRenaming(item);
+    } else {
+      lastTapRef.current = { id: item.id, time: now };
+    }
+  };
+
   const removeFile = (id: string) => {
+    if (editingFileId === id) {
+      setEditingFileId(null);
+    }
     setFiles((prev) => {
       const fileToRemove = prev.find((f) => f.id === id);
       if (fileToRemove?.downloadUrl) {
@@ -281,7 +343,7 @@ export default function App() {
         const blobData = await response.blob();
         const file = new File(
           [blobData],
-          item.file.name.replace(/\.pdf$/i, '') + '_wide.pdf',
+          getOutputFileName(item),
           { type: 'application/pdf' },
         );
         filesToShare.push(file);
@@ -303,6 +365,7 @@ export default function App() {
   };
 
   const resetAll = () => {
+    setEditingFileId(null);
     files.forEach((f) => {
       if (f.downloadUrl) URL.revokeObjectURL(f.downloadUrl);
     });
@@ -602,7 +665,7 @@ export default function App() {
                         className="bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 rounded-2xl p-4 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center space-x-3 overflow-hidden">
+                          <div className="flex-1 min-w-0 flex items-center space-x-3 overflow-hidden">
                             {fileItem.status === 'completed' && (
                               <button
                                 onClick={() => toggleFileSelection(fileItem.id)}
@@ -638,10 +701,52 @@ export default function App() {
                                 <FileText size={20} />
                               )}
                             </div>
-                            <div className="overflow-hidden">
-                              <p className="font-semibold text-stone-900 dark:text-white truncate text-sm">
-                                {fileItem.file.name}
-                              </p>
+                            <div className="min-w-0 flex-1 overflow-hidden">
+                              {editingFileId === fileItem.id ? (
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={editingName}
+                                    onChange={(e) => setEditingName(e.target.value)}
+                                    autoFocus
+                                    enterKeyHint="done"
+                                    aria-label="Dateiname ändern"
+                                    onFocus={(e) => e.currentTarget.select()}
+                                    onBlur={() => commitRename(fileItem)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        commitRename(fileItem);
+                                      } else if (e.key === 'Escape') {
+                                        cancelRename();
+                                      }
+                                    }}
+                                    className="w-full min-w-0 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-2 py-1 text-base md:text-sm font-semibold text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-stone-500"
+                                  />
+                                  <span className="text-xs text-stone-400 dark:text-stone-500 shrink-0">
+                                    .pdf
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => commitRename(fileItem)}
+                                    title="Namen speichern"
+                                    aria-label="Namen speichern"
+                                    className="p-1.5 rounded-lg text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors shrink-0"
+                                  >
+                                    <Check size={16} />
+                                  </button>
+                                </div>
+                              ) : (
+                                <p
+                                  onDoubleClick={() => startRenaming(fileItem)}
+                                  onTouchEnd={(e) => handleNameTap(e, fileItem)}
+                                  title="Doppelklick zum Umbenennen"
+                                  className="font-semibold text-stone-900 dark:text-white truncate text-sm select-none cursor-text"
+                                >
+                                  {getDisplayFileName(fileItem)}
+                                </p>
+                              )}
                               <p className="text-stone-400 dark:text-stone-500 text-xs">
                                 {(fileItem.file.size / 1024 / 1024).toFixed(2)} MB
                                 {typeof fileItem.pageCount === 'number'
@@ -655,6 +760,15 @@ export default function App() {
                           </div>
 
                           <div className="flex items-center space-x-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => startRenaming(fileItem)}
+                              title="Umbenennen"
+                              aria-label="Umbenennen"
+                              className="p-2 text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors"
+                            >
+                              <Pencil size={16} />
+                            </button>
                             {fileItem.status === 'completed' &&
                               fileItem.downloadUrl && (
                                 <>
@@ -670,10 +784,7 @@ export default function App() {
                                   </a>
                                   <a
                                     href={fileItem.downloadUrl}
-                                    download={
-                                      fileItem.file.name.replace(/\.pdf$/i, '') +
-                                      '_wide.pdf'
-                                    }
+                                    download={getOutputFileName(fileItem)}
                                     title="Herunterladen"
                                     aria-label="Herunterladen"
                                     className="p-2 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition-colors"
