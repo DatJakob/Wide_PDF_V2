@@ -2,12 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Wide PDF</title>
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#1C1917" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Wide PDF" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0c0a09" />
     <link rel="apple-touch-icon" href="/icon.svg" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script>
+      (() => {
+        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const bg = isDark ? '#0c0a09' : '#F5F5F4';
+        const root = document.documentElement;
+        root.classList.toggle('dark', isDark);
+        root.classList.toggle('light', !isDark);
+        root.style.backgroundColor = bg;
+        root.style.colorScheme = isDark ? 'dark' : 'light';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', bg);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -88,11 +88,16 @@ export default function App() {
   }, [widthMultiplier]);
 
   React.useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    const bg = isDarkMode ? '#0c0a09' : '#F5F5F4';
+    const root = document.documentElement;
+    root.classList.toggle('dark', isDarkMode);
+    root.classList.toggle('light', !isDarkMode);
+    root.style.backgroundColor = bg;
+    root.style.colorScheme = isDarkMode ? 'dark' : 'light';
+    document.body.style.backgroundColor = bg;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', bg);
   }, [isDarkMode]);
 
   React.useEffect(() => {
@@ -305,12 +310,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F4] dark:bg-stone-950 text-[#1C1917] dark:text-stone-100 font-sans p-4 md:p-8 flex flex-col items-center justify-center transition-colors duration-200">
+    <div className="min-h-[100dvh] bg-[#F5F5F4] dark:bg-[#0c0a09] text-[#1C1917] dark:text-stone-100 font-sans safe-area-shell flex flex-col items-center justify-center transition-colors duration-200">
       {isOfflineReady && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed top-4 right-4 bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm border border-stone-200 dark:border-stone-800 px-3 py-1.5 rounded-full flex items-center space-x-2 shadow-sm z-50 transition-colors duration-200"
+          className="fixed safe-area-badge bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm border border-stone-200 dark:border-stone-800 px-3 py-1.5 rounded-full flex items-center space-x-2 shadow-sm z-50 transition-colors duration-200"
         >
           <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
           <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
