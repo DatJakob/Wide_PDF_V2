@@ -440,20 +440,17 @@ export default function App() {
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
               <div
-                className={`border-2 border-dashed rounded-2xl p-10 text-center transition-all duration-300 ${
+                className={`border-2 border-dashed rounded-2xl px-5 py-4 flex items-center justify-center gap-3 transition-all duration-300 ${
                   isDragging
                     ? 'border-stone-900 dark:border-white bg-stone-100 dark:bg-stone-800'
                     : 'border-stone-300 dark:border-stone-700 group-hover:border-stone-400 dark:group-hover:border-stone-500 group-hover:bg-stone-50 dark:group-hover:bg-stone-800/50'
                 }`}
               >
-                <div className="bg-stone-100 dark:bg-stone-800 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
-                  <Upload className="text-stone-500 dark:text-stone-400" size={28} />
+                <div className="bg-stone-100 dark:bg-stone-800 w-10 h-10 rounded-full flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                  <Upload className="text-stone-500 dark:text-stone-400" size={20} />
                 </div>
-                <p className="text-stone-900 dark:text-white font-medium text-lg">
+                <p className="text-stone-900 dark:text-white font-medium text-base">
                   PDFs hier hochladen
-                </p>
-                <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">
-                  Einzelne Dateien wählen oder hier ablegen
                 </p>
               </div>
             </div>
